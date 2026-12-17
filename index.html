@@ -90,22 +90,14 @@
 
     <!-- preview -->
     <div class="preview" id="preview">
-      <div class="curtain-wrap" id="curtainWrap">
-        <div class="curtain" id="curtain">
-          <img class="curtain-base" src="assets/sim/curtain.png" alt="커튼 미리보기">
-          <div class="fabric fabric-top" id="fabricTop"></div>
-          <img class="shade shade-top" id="shadeTop" src="assets/sim/shade-top.png" alt="">
-          <div class="fabric fabric-bottom" id="fabricBottom"></div>
-          <img class="shade shade-bottom" id="shadeBottom" src="assets/sim/shade-bottom.png" alt="">
-        </div>
-        <img class="outline outline-top" src="assets/sim/top-outline.svg" alt="">
-        <svg class="outline outline-bottom" width="474" height="141" viewBox="0 0 474 141" fill="none" aria-hidden="true"><path d="M17.5 0.5H455.5L473 140.5H0.5L17.5 0.5Z" stroke="#4E074A" stroke-opacity="0.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <button type="button" class="zone zone-top" data-panel="top" aria-label="TOP 패널 선택"></button>
-        <button type="button" class="zone zone-bottom" data-panel="bottom" aria-label="BOTTOM 패널 선택"></button>
-        <button type="button" class="panel-dot dot-top" data-panel="top" aria-label="TOP 패널 선택"></button>
-        <button type="button" class="panel-dot dot-bottom" data-panel="bottom" aria-label="BOTTOM 패널 선택"></button>
+      <div class="curtain-stack" id="curtainStack" role="img" aria-label="커튼 미리보기"></div>
+      <svg class="curtain-ui" id="curtainUI" viewBox="0 0 542 856" aria-hidden="true"></svg>
+      <div class="panel-dots" id="panelDots"></div>
+      <div class="photo-view" id="photoView">
+        <img id="photoImg" alt="">
+        <div class="fabric" id="photoFabA"></div><img class="shade" id="photoShadeA" alt="">
+        <div class="fabric" id="photoFabB"></div><img class="shade" id="photoShadeB" alt="">
       </div>
-      <div class="photo-view" id="photoView"><img id="photoImg" alt=""></div>
       <div class="thumbs" id="thumbs">
         <button type="button" class="thumb is-active" data-view="sim"><span style="background-image:url(assets/sim/thumb1.png)"></span></button>
         <button type="button" class="thumb" data-view="assets/sim/thumb2.png"><span class="crop2" style="background-image:url(assets/sim/thumb2.png)"></span></button>
@@ -130,25 +122,26 @@
                 <div class="size-controls">
                   <div class="tabs" data-tabs="panel">
                     <button type="button" class="tab is-active" data-panel="top">TOP</button>
+                    <button type="button" class="tab tab-middle" data-panel="middle" hidden>MIDDLE</button>
                     <button type="button" class="tab" data-panel="bottom">BOTTOM</button>
                   </div>
                   <div class="dims">
                     <div class="dim">
                       <span class="dim-label">WIDTH</span>
                       <button type="button" class="step" data-dim="w" data-step="-50" aria-label="너비 줄이기"><img src="assets/sim/minus.svg" alt=""></button>
-                      <span class="dim-val" id="valW">1300mm</span>
+                      <label class="dim-val"><input id="valW" type="text" inputmode="numeric" maxlength="5" value="1300" aria-label="너비 (mm)"><span>mm</span></label>
                       <button type="button" class="step step-plus" data-dim="w" data-step="50" aria-label="너비 늘리기"><img src="assets/sim/plus-small.svg" alt=""></button>
                     </div>
                     <div class="dim">
                       <span class="dim-label">HEIGHT</span>
                       <button type="button" class="step" data-dim="h" data-step="-50" aria-label="높이 줄이기"><img src="assets/sim/minus.svg" alt=""></button>
-                      <span class="dim-val" id="valH">1300mm</span>
+                      <label class="dim-val"><input id="valH" type="text" inputmode="numeric" maxlength="5" value="1300" aria-label="높이 (mm)"><span>mm</span></label>
                       <button type="button" class="step step-plus" data-dim="h" data-step="50" aria-label="높이 늘리기"><img src="assets/sim/plus-small.svg" alt=""></button>
                     </div>
                   </div>
                 </div>
               </div>
-              <button type="button" class="pill-btn" id="addPanel"><img src="assets/sim/plus-panel.svg" alt="">패널 추가하기</button>
+              <button type="button" class="pill-btn" id="addPanel"><img src="assets/sim/plus-panel.svg" alt=""><span>패널 추가하기</span></button>
             </div>
             <hr class="divider">
           </div>
