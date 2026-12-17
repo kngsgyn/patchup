@@ -70,7 +70,7 @@ hr.divider { margin: 0; border: 0; border-top: .5px solid var(--g500); width: 37
 .piece .hit { pointer-events: auto; cursor: pointer; }
 .page-landing.hovering { cursor: pointer; }
 
-/* hover motion is spring physics in app.js (jelly wobble); this CSS sway is only the
+/* hover motion is a flowing ripple drawn by app.js; this CSS sway is only the
    fallback used when pixel hit-testing is unavailable (e.g. opened from file://) */
 .page-landing.alpha .piece { transition: none; will-change: transform; }
 .page-landing:not(.alpha) .piece:has(.hit:hover) {

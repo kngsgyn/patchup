@@ -178,116 +178,102 @@
     }
   }
 
-  /* ---- jelly hover: every piece is a damped spring (rotate / skew / squash),
-         under-damped so it overshoots and wobbles like soft fabric, plus a
-         gentle SVG ripple while it is touched ---- */
+  /* ---- flowing hover: the swatch keeps its shape; instead a slow ripple flows
+         through the cloth (a seamless wave map scrolled under an SVG displacement
+         filter), with a soft lift and a lazy drift. Drag across a swatch and the
+         ripples flow along with the cursor. ---- */
   const JNS = 'http://www.w3.org/2000/svg';
+  const TILE = 360;                                   // one wave period, px in the piece's own space
+  const SPAN = TILE * 3;                              // wave image size: bigger than any swatch + one period of scroll
+  const waveURL = (() => {                            // smooth waves with integer periods per tile, 3×3 tiles
+    const n = 90, c = document.createElement('canvas');
+    c.width = c.height = n * 3;
+    const g = c.getContext('2d'), im = g.createImageData(n * 3, n * 3), d = im.data;
+    const T = Math.PI * 2;
+    for (let y = 0; y < n * 3; y++) for (let x = 0; x < n * 3; x++) {
+      const u = x / n, v = y / n;
+      const r = Math.sin(T * (u + 2 * v) + 0.6) * 0.55 + Math.sin(T * (2 * u - v) + 2.1) * 0.3 + Math.sin(T * (3 * u + v) + 4) * 0.15;
+      const q = Math.sin(T * (2 * u + v) + 1.3) * 0.55 + Math.sin(T * (u - 2 * v) + 3.3) * 0.3 + Math.sin(T * (u + 3 * v) + 5) * 0.15;
+      const i = (y * n * 3 + x) * 4;
+      d[i] = 128 + r * 120; d[i + 1] = 128 + q * 120; d[i + 2] = 128; d[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    return c.toDataURL();
+  })();
   const fxSvg = document.createElementNS(JNS, 'svg');
   fxSvg.setAttribute('width', '0'); fxSvg.setAttribute('height', '0');
   fxSvg.setAttribute('aria-hidden', 'true');
   fxSvg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
   document.body.appendChild(fxSvg);
-  const DOF = ['tx', 'ty', 'rot', 'skx', 'sky', 'sx', 'sy', 'lift'];
-  const REST = { sx: 1, sy: 1 };
   pieces.forEach((p, i) => {
-    p.j = {};
-    DOF.forEach((k) => (p.j[k] = { x: REST[k] ?? 0, v: 0 }));
-    p.ph = i * 1.37;
-    p.lean = [0, 0];
     p.on = 0;
+    p.amp = 0;                                         // ripple strength 0..1 (eased)
+    p.lift = 0;                                        // hover lift 0..1 (eased)
+    p.flow = [0, 0];                                   // scroll offset of the wave map
+    p.vel = [14 + (i % 3) * 4, 9 - (i % 2) * 15];      // px/s the ripples drift by
+    p.push = [0, 0];                                   // extra flow from the cursor
+    p.ph = i * 1.37;
+    p.fx = 'flow' + i;
     const f = document.createElementNS(JNS, 'filter');
-    f.id = 'jelly' + i;
-    ['x', 'y'].forEach((a) => f.setAttribute(a, '-12%'));
-    ['width', 'height'].forEach((a) => f.setAttribute(a, '124%'));
-    f.innerHTML = `<feTurbulence type="fractalNoise" baseFrequency="0.012 0.017" numOctaves="1" seed="${i * 7 + 3}" result="n"/>` +
-      '<feDisplacementMap in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/>';
+    f.id = p.fx;
+    ['x', 'y'].forEach((a) => f.setAttribute(a, '-8%'));
+    ['width', 'height'].forEach((a) => f.setAttribute(a, '116%'));
+    f.setAttribute('color-interpolation-filters', 'sRGB');
+    f.innerHTML =
+      `<feImage href="${waveURL}" x="-60" y="-60" width="${SPAN}" height="${SPAN}" preserveAspectRatio="none" result="w"/>` +
+      '<feDisplacementMap in="SourceGraphic" in2="w" scale="0" xChannelSelector="R" yChannelSelector="G"/>';
     fxSvg.appendChild(f);
-    p.turb = f.firstChild;
+    p.img2 = f.firstChild;
     p.disp = f.lastChild;
   });
 
-  // stiffness / damping (ζ ≈ .35 → floppy overshoot); the lift itself is smoother
-  const SPRING = { piece: [72, 6], btn: [120, 7.5], lift: [60, 13] };
   let hovered = null, jRaf = 0, jLast = 0, ptr = null;
-
   function setHover(p) {
     if (p === hovered) return;
-    if (hovered) {
-      hovered.el.classList.remove('is-hover');
-      hovered.on = 0;
-      hovered.j.sy.v += 0.5; hovered.j.sx.v -= 0.35;          // let go: a soft rebound
-    }
+    if (hovered) { hovered.el.classList.remove('is-hover'); hovered.on = 0; }
     hovered = p;
-    if (p) {
-      p.el.classList.add('is-hover');
-      p.on = 1;
-      const side = ptr && p.box ? Math.sign(ptr[0] - (p.box.x + p.box.w / 2)) || 1 : 1;
-      const big = p.kind === 'btn' ? 2 : 1;
-      p.j.sy.v -= 1.1 * big; p.j.sx.v += 0.8 * big;           // touch: squash…
-      p.j.rot.v += side * 22 * big;                             // …and a nudge away
-      p.j.skx.v -= side * 30;
-    }
+    if (p) { p.el.classList.add('is-hover'); p.on = 1; }
     landing.classList.toggle('hovering', !!p);
     kick();
   }
   function kick() { if (!jRaf && !reduceMotion) { jLast = performance.now(); jRaf = requestAnimationFrame(jStep); } }
-
-  function jTargets(p, t) {
-    const h = p.on, [lx, ly] = p.lean, w = p.ph;
-    if (p.kind === 'btn') {
-      return { tx: lx * 3 * h, ty: -5 * h, rot: (lx * 12 + Math.sin(t * 2.3 + w) * 9) * h,
-        skx: Math.sin(t * 2.9 + w) * 3 * h, sky: 0,
-        sx: 1 + (0.08 + Math.sin(t * 3.1 + w) * 0.03) * h, sy: 1 + (0.08 - Math.sin(t * 3.1 + w) * 0.03) * h, lift: h };
-    }
-    return {
-      tx: lx * 5 * h, ty: (-7 + ly * 3) * h,
-      rot: (lx * 2.4 + Math.sin(t * 1.5 + w) * 1.6) * h,
-      skx: (-lx * 3.5 + Math.sin(t * 2.1 + w) * 2.6) * h,
-      sky: (ly * 1.2 + Math.sin(t * 1.7 + w * 1.3) * 1.4) * h,
-      sx: 1 + (0.035 + Math.sin(t * 2.6 + w) * 0.022) * h,
-      sy: 1 + (0.035 - Math.sin(t * 2.6 + w) * 0.022) * h,
-      lift: h,
-    };
-  }
+  const ease = (cur, tgt, rate, dt) => cur + (tgt - cur) * (1 - Math.exp(-rate * dt));
 
   function jStep(now) {
     jRaf = 0;
-    const dt = Math.min(0.034, (now - jLast) / 1000);
+    const dt = Math.min(0.05, (now - jLast) / 1000);
     jLast = now;
     const t = now / 1000;
     let busy = false;
     pieces.forEach((p) => {
-      const tg = jTargets(p, t);
-      const [k, c] = p.kind === 'btn' ? SPRING.btn : SPRING.piece;
-      let energy = 0;
-      for (let n = 0; n < 2; n++) {                               // two half-steps for stability
-        const h = dt / 2;
-        DOF.forEach((d) => {
-          const s = p.j[d], [kk, cc] = d === 'lift' ? SPRING.lift : [k, c];
-          s.v += (kk * (tg[d] - s.x) - cc * s.v) * h;
-          s.x += s.v * h;
-        });
-      }
-      DOF.forEach((d) => { const s = p.j[d]; energy += Math.abs(s.x - (REST[d] ?? 0)) + Math.abs(s.v) * 0.05; });
-      const J = p.j, el = p.el;
-      if (!p.on && energy < 0.004) {
-        DOF.forEach((d) => { J[d].x = REST[d] ?? 0; J[d].v = 0; });
+      const el = p.el;
+      p.lift = ease(p.lift, p.on, p.on ? 3.2 : 2.2, dt);
+      p.amp = ease(p.amp, p.on, p.on ? 1.8 : 1.1, dt);       // ripples swell in, then slowly settle
+      p.push[0] = ease(p.push[0], 0, 1.4, dt);
+      p.push[1] = ease(p.push[1], 0, 1.4, dt);
+      if (!p.on && p.lift < 0.003 && p.amp < 0.003) {
+        p.lift = p.amp = 0;
         if (el.style.transform) { el.style.transform = ''; el.style.filter = ''; }
         return;
       }
       busy = true;
-      el.style.transform = `translate(${J.tx.x.toFixed(2)}px,${J.ty.x.toFixed(2)}px) rotate(${J.rot.x.toFixed(3)}deg) ` +
-        `skew(${J.skx.x.toFixed(3)}deg,${J.sky.x.toFixed(3)}deg) scale(${J.sx.x.toFixed(4)},${J.sy.x.toFixed(4)})`;
-      const L = Math.max(0, Math.min(1, J.lift.x));
-      // ripple strength follows how much the piece is moving
-      const wob = Math.min(9, L * 4 + (Math.abs(J.skx.v) + Math.abs(J.rot.v)) * 0.04 + Math.abs(J.sy.v) * 3);
+      const L = p.lift, A = p.amp;
+      // lazy drift: a slow float up and a breath of tilt, no squashing
+      const fy = -6 * L + Math.sin(t * 1.1 + p.ph) * 1.6 * L;
+      const fx = Math.sin(t * 0.8 + p.ph) * 1.4 * L;
+      const rot = Math.sin(t * 0.7 + p.ph) * (p.kind === 'btn' ? 6 : 0.9) * L;
+      el.style.transform = `translate(${fx.toFixed(2)}px,${fy.toFixed(2)}px) rotate(${rot.toFixed(3)}deg) scale(${(1 + 0.025 * L).toFixed(4)})`;
       let fl = '';
-      if (p.kind !== 'btn' && wob > 0.35) {
-        p.disp.setAttribute('scale', wob.toFixed(2));
-        p.turb.setAttribute('baseFrequency', `${(0.012 + Math.sin(t * 1.3 + p.ph) * 0.0022).toFixed(5)} ${(0.017 + Math.cos(t * 1.1 + p.ph) * 0.0028).toFixed(5)}`);
-        fl = `url(#jelly${pieces.indexOf(p)}) `;
+      if (p.kind !== 'btn' && A > 0.01) {
+        p.flow[0] = (((p.flow[0] + (p.vel[0] + p.push[0]) * dt) % TILE) + TILE) % TILE;
+        p.flow[1] = (((p.flow[1] + (p.vel[1] + p.push[1]) * dt) % TILE) + TILE) % TILE;
+        p.img2.setAttribute('x', (-60 - p.flow[0]).toFixed(1));   // scrolling the waves = ripples flowing
+        p.img2.setAttribute('y', (-60 - p.flow[1]).toFixed(1));
+        const swell = 1 + Math.sin(t * 0.9 + p.ph) * 0.18;       // the ripples breathe a little
+        p.disp.setAttribute('scale', (18 * A * swell).toFixed(2));
+        fl = `url(#${p.fx}) `;
       }
-      if (L > 0.01) fl += `drop-shadow(0 ${(10 * L).toFixed(1)}px ${(14 * L).toFixed(1)}px rgba(33,30,29,${(0.18 * L).toFixed(3)}))`;
+      if (L > 0.01) fl += `drop-shadow(0 ${(10 * L).toFixed(1)}px ${(16 * L).toFixed(1)}px rgba(33,30,29,${(0.17 * L).toFixed(3)}))`;
       el.style.filter = fl;
     });
     if (busy || hovered) jRaf = requestAnimationFrame(jStep);
@@ -319,19 +305,12 @@
       if (e.target.closest('button')) return setHover(null);
       setHover(pieceAt(e.clientX, e.clientY));
       const p = hovered;
-      if (!p || !p.box || reduceMotion) return;
-      const b = p.box;
-      p.lean = [Math.max(-1, Math.min(1, (np[0] - b.x - b.w / 2) / (b.w / 2))),
-        Math.max(-1, Math.min(1, (np[1] - b.y - b.h / 2) / (b.h / 2)))];
-      if (prev) {                                     // dragging across it makes it jiggle
-        const dx = Math.max(-40, Math.min(40, np[0] - prev[0]));
-        const dy = Math.max(-40, Math.min(40, np[1] - prev[1]));
-        const g = p.kind === 'btn' ? 1.6 : 1;
-        p.j.skx.v -= dx * 1.1 * g;
-        p.j.rot.v += dx * 0.35 * g;
-        p.j.sy.v += dy * 0.006 * g;
-        p.j.sx.v -= dy * 0.004 * g;
-      }
+      if (!p || !prev || reduceMotion) return;
+      // the cursor drags the ripples along with it
+      const dx = Math.max(-30, Math.min(30, np[0] - prev[0]));
+      const dy = Math.max(-30, Math.min(30, np[1] - prev[1]));
+      p.push[0] = Math.max(-260, Math.min(260, p.push[0] + dx * 9));
+      p.push[1] = Math.max(-260, Math.min(260, p.push[1] + dy * 9));
       kick();
     });
     landing.addEventListener('mouseleave', () => { setHover(null); ptr = null; });
