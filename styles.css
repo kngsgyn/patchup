@@ -389,12 +389,16 @@ hr.divider { margin: 0; border: 0; border-top: .5px solid var(--g500); width: 37
 .sheet {
   position: absolute; top: 0; left: 404px; width: 1036px; height: 1024px;
   background: #fff;
-  transform: translateX(110%);
-  transition: transform .55s var(--ease-out);
+  /* closed: parked past the window's right edge (not just the stage's), and hidden,
+     so it never shows in the side margin of wide screens */
+  transform: translateX(calc(110% + 50vw / var(--s, 1)));
+  visibility: hidden;
+  transition: transform .55s var(--ease-out), visibility 0s linear .55s;
   overflow: hidden;
+  /* white continues into the right margin while open (overflow would clip an ::after) */
+  box-shadow: 1036px 0 0 #fff, 2072px 0 0 #fff;
 }
-.sheet.on { transform: none; }
-.sheet::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: 100vw; background: #fff; }
+.sheet.on { transform: none; visibility: visible; transition: transform .55s var(--ease-out); }
 .sheet-head { position: absolute; left: 59px; top: 69px; width: 921px; display: flex; align-items: center; justify-content: space-between; }
 .sheet-title { display: flex; gap: 16px; align-items: center; }
 .sheet-title img { width: 38px; height: 44px; }
@@ -472,11 +476,12 @@ hr.divider { margin: 0; border: 0; border-top: .5px solid var(--g500); width: 37
   background: #fff;
   display: flex; flex-direction: column; align-items: center; justify-content: space-between;
   padding: 32px 20px 20px;
-  transform: translateX(110%);
-  transition: transform .5s var(--ease-out);
+  transform: translateX(calc(110% + 50vw / var(--s, 1)));
+  visibility: hidden;
+  transition: transform .5s var(--ease-out), visibility 0s linear .5s;
 }
-.cart.on { transform: none; }
-.cart::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: 100vw; background: #fff; }
+.cart.on { transform: none; visibility: visible; transition: transform .5s var(--ease-out); }
+.cart::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: calc(100vw / var(--s, 1)); background: #fff; }
 .cart-top { display: flex; flex-direction: column; gap: 26px; width: 100%; }
 .cart-head { display: flex; flex-direction: column; gap: 16px; align-items: center; }
 .cart-title { font: 500 16px/normal var(--f-en); letter-spacing: .32px; color: var(--plum); }
