@@ -1,0 +1,19 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="137.141" height="125.844" viewBox="0 0 137.141 125.844" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group 2085667540">
+<g id="Union" filter="url(#filter0_d_0_24)">
+<path d="M128.794 16.1556L121.266 23.9632L128.794 31.7718L121.266 39.5794L128.794 47.387L121.266 55.1956L128.638 62.8411H128.794L128.715 62.9222L128.794 63.0032H128.638L121.266 70.6497L128.794 78.4573L121.266 86.2659L128.794 94.0735L121.266 101.881L128.794 109.69L121.266 117.497L113.739 109.69L106.21 117.497L98.6819 109.69L91.1546 117.497L83.6263 109.69L76.0989 117.497L68.5706 109.69L61.0423 117.497L53.515 109.69L45.9866 117.497L38.4593 109.69L30.931 117.497L23.4026 109.69L15.8753 117.497L8.34698 109.69L15.8753 101.881L8.34698 94.0735L15.8753 86.2659L8.34698 78.4573L15.8753 70.6497L8.50323 63.0032H8.34698L8.42511 62.9222L8.34698 62.8411H8.50323L15.8753 55.1956L8.34698 47.387L15.8753 39.5794L8.34698 31.7718L15.8753 23.9632L8.34698 16.1556L15.8753 8.34698L23.4036 16.1556L30.931 8.34698L38.4593 16.1556L45.9866 8.34698L53.515 16.1556L61.0433 8.34698L68.5706 16.1556L76.0989 8.34698L83.6263 16.1556L91.1546 8.34698L98.6829 16.1556L106.21 8.34698L113.739 16.1556L121.266 8.34698L128.794 16.1556Z" fill="#4E074A"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_d_0_24" x="0" y="0" width="137.141" height="125.844" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset/>
+<feGaussianBlur stdDeviation="4.17349"/>
+<feComposite in2="hardAlpha" operator="out"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.05 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_24"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_24" result="shape"/>
+</filter>
+</defs>
+</svg>
